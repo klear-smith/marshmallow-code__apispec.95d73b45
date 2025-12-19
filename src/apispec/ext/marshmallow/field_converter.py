@@ -91,8 +91,6 @@ class FieldConverterMixin:
 
     def init_attribute_functions(self):
         self.attribute_functions = [
-            # self.field2type_and_format should run first
-            # as other functions may rely on its output
             self.field2type_and_format,
             self.field2default,
             self.field2choices,
@@ -296,7 +294,7 @@ class FieldConverterMixin:
                 attributes["type"] = [*make_type_list(ret.get("type")), "null"]
         return attributes
 
-    def field2range(self, field: marshmallow.fields.Field, ret) -> dict:
+    def field2range(self, field, **kwargs):
         """Return the dictionary of OpenAPI field attributes for a set of
         :class:`Range <marshmallow.validators.Range>` validators.
 
@@ -313,17 +311,19 @@ class FieldConverterMixin:
             )
         ]
 
-        min_attr, max_attr = (
-            ("minimum", "maximum")
-            if set(make_type_list(ret.get("type"))) & {"number", "integer"}
-            else ("x-minimum", "x-maximum")
-        )
-
-        # Serialize min/max values with the field to which the validator is applied
-        return {
-            k: field._serialize(v, None, None)
-            for k, v in make_min_max_attributes(validators, min_attr, max_attr).items()
-        }
+        attributes = {}
+        for validator in validators:
+            if validator.min is not None:
+                if hasattr(attributes, "minimum"):
+                    attributes["minimum"] = max(attributes["minimum"], validator.min)
+                else:
+                    attributes["minimum"] = validator.min
+            if validator.max is not None:
+                if hasattr(attributes, "maximum"):
+                    attributes["maximum"] = min(attributes["maximum"], validator.max)
+                else:
+                    attributes["maximum"] = validator.max
+        return attributes
 
     def field2length(
         self, field: marshmallow.fields.Field, **kwargs: typing.Any
@@ -334,6 +334,8 @@ class FieldConverterMixin:
         :param Field field: A marshmallow field.
         :rtype: dict
         """
+        attributes = {}
+
         validators = [
             validator
             for validator in field.validators
@@ -350,13 +352,23 @@ class FieldConverterMixin:
         min_attr = "minItems" if is_array else "minLength"
         max_attr = "maxItems" if is_array else "maxLength"
 
-        equal_list = [
-            validator.equal for validator in validators if validator.equal is not None
-        ]
-        if equal_list:
-            return {min_attr: equal_list[0], max_attr: equal_list[0]}
+        for validator in validators:
+            if validator.min is not None:
+                if hasattr(attributes, min_attr):
+                    attributes[min_attr] = max(attributes[min_attr], validator.min)
+                else:
+                    attributes[min_attr] = validator.min
+            if validator.max is not None:
+                if hasattr(attributes, max_attr):
+                    attributes[max_attr] = min(attributes[max_attr], validator.max)
+                else:
+                    attributes[max_attr] = validator.max
 
-        return make_min_max_attributes(validators, min_attr, max_attr)
+        for validator in validators:
+            if validator.equal is not None:
+                attributes[min_attr] = validator.equal
+                attributes[max_attr] = validator.equal
+        return attributes
 
     def field2pattern(
         self, field: marshmallow.fields.Field, **kwargs: typing.Any
