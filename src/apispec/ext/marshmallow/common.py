@@ -25,7 +25,13 @@ def resolve_schema_instance(
         return schema()
     if isinstance(schema, marshmallow.Schema):
         return schema
-    return marshmallow.class_registry.get_class(schema)()  # type: ignore
+    try:
+        return marshmallow.class_registry.get_class(schema)()
+    except marshmallow.exceptions.RegistryError:
+        raise ValueError(
+            "{!r} is not a marshmallow.Schema subclass or instance and has not"
+            " been registered in the marshmallow class registry.".format(schema)
+        )
 
 
 def resolve_schema_cls(schema):
@@ -38,7 +44,13 @@ def resolve_schema_cls(schema):
         return schema
     if isinstance(schema, marshmallow.Schema):
         return type(schema)
-    return marshmallow.class_registry.get_class(schema)
+    try:
+        return marshmallow.class_registry.get_class(schema)
+    except marshmallow.exceptions.RegistryError:
+        raise ValueError(
+            "{!r} is not a marshmallow.Schema subclass or instance and has not"
+            " been registered in the marshmallow class registry.".format(schema)
+        )
 
 
 def get_fields(schema, *, exclude_dump_only: bool = False):

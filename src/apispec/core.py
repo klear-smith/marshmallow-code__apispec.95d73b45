@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from collections import OrderedDict
 from copy import deepcopy
 import warnings
 import typing
@@ -117,8 +118,8 @@ class Components:
         Otherwise, it is assumed to be a reference name as string and the corresponding $ref
         string is returned.
 
-        :param str subsection: "schema", "parameter", "response" or "security_scheme"
-        :param dict|str obj: object in dict form or as ref_id string
+        :param str obj_type: "parameter" or "response"
+        :param dict|str obj: parameter or response in dict form or as ref_id string
         """
         if isinstance(obj_or_component_id, dict):
             return obj_or_component_id
@@ -535,7 +536,7 @@ class APISpec:
             except PluginMethodNotImplementedError:
                 continue
 
-        self._clean_operations(operations)
+        self.clean_operations(operations)
 
         self._paths.setdefault(path, operations).update(operations)
         if summary is not None:
@@ -543,14 +544,14 @@ class APISpec:
         if description is not None:
             self._paths[path]["description"] = description
         if parameters:
-            parameters = self._clean_parameters(parameters)
+            parameters = self.clean_parameters(parameters)
             self._paths[path]["parameters"] = parameters
 
         self.components.resolve_refs_in_path(self._paths[path])
 
         return self
 
-    def _clean_parameters(
+    def clean_parameters(
         self,
         parameters: list[dict],
     ) -> list[dict]:
@@ -588,7 +589,7 @@ class APISpec:
 
         return parameters
 
-    def _clean_operations(
+    def clean_operations(
         self,
         operations: dict[str, dict],
     ) -> None:
@@ -612,16 +613,16 @@ class APISpec:
 
         for operation in (operations or {}).values():
             if "parameters" in operation:
-                operation["parameters"] = self._clean_parameters(
+                operation["parameters"] = self.clean_parameters(
                     operation["parameters"]
                 )
             if "responses" in operation:
-                responses = {}
+                responses = OrderedDict()
                 for code, response in operation["responses"].items():
                     try:
                         code = int(code)  # handles IntEnums like http.HTTPStatus
                     except (TypeError, ValueError):
                         if self.openapi_version.major < 3 and code != "default":
                             warnings.warn("Non-integer code not allowed in OpenAPI < 3")
-                    responses[str(code)] = response
+                    responses[str(code)] = self.get_ref("response", response)
                 operation["responses"] = responses
