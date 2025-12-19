@@ -103,7 +103,6 @@ class FieldConverterMixin:
             self.field2length,
             self.field2pattern,
             self.metadata2properties,
-            self.enum2properties,
             self.nested2properties,
             self.pluck2properties,
             self.list2properties,
