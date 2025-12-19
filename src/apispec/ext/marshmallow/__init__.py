@@ -79,15 +79,14 @@ from packaging.version import Version
 from marshmallow import Schema
 
 from apispec import BasePlugin, APISpec
-from .common import resolve_schema_instance, make_schema_key, resolve_schema_cls
+from .common import resolve_schema_instance, make_schema_key
 from .openapi import OpenAPIConverter
 from .schema_resolver import SchemaResolver
 
 
 def resolver(schema: type[Schema]) -> str:
     """Default schema name resolver function that strips 'Schema' from the end of the class name."""
-    schema_cls = resolve_schema_cls(schema)
-    name = schema_cls.__name__
+    name = schema.__name__
     if name.endswith("Schema"):
         return name[:-6] or name
     return name
@@ -103,11 +102,8 @@ class MarshmallowPlugin(BasePlugin):
 
         Example: ::
 
-            from apispec.ext.marshmallow.common import resolve_schema_cls
-
             def schema_name_resolver(schema):
-                schema_cls = resolve_schema_cls(schema)
-                return schema_cls.__name__
+                return schema.__name__
     """
 
     Converter = OpenAPIConverter

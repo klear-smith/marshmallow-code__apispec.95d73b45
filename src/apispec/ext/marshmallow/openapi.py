@@ -18,6 +18,7 @@ from apispec import APISpec
 from apispec.exceptions import APISpecError
 from .field_converter import FieldConverterMixin
 from .common import (
+    resolve_schema_cls,
     get_fields,
     make_schema_key,
     resolve_schema_instance,
@@ -115,7 +116,8 @@ class OpenAPIConverter(FieldConverterMixin):
             return schema
         schema_key = make_schema_key(schema_instance)
         if schema_key not in self.refs:
-            name = self.schema_name_resolver(schema)
+            schema_cls = self.resolve_schema_class(schema)
+            name = self.schema_name_resolver(schema_cls)
             if not name:
                 try:
                     json_schema = self.schema2jsonschema(schema_instance)
@@ -298,3 +300,11 @@ class OpenAPIConverter(FieldConverterMixin):
         if getattr(schema, "many", False):
             return {"type": "array", "items": ref_schema}
         return ref_schema
+
+    def resolve_schema_class(self, schema):
+        """Return schema class for given schema (instance or class)
+
+        :param type|Schema|str: instance, class or class name of marshmallow.Schema
+        :return: schema class of given schema (instance or class)
+        """
+        return resolve_schema_cls(schema)
