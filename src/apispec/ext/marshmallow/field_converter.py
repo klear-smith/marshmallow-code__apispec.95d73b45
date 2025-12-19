@@ -280,7 +280,7 @@ class FieldConverterMixin:
             attributes["writeOnly"] = True
         return attributes
 
-    def field2nullable(self, field: marshmallow.fields.Field, ret) -> dict:
+    def field2nullable(self, field, **kwargs):
         """Return the dictionary of OpenAPI field attributes for a nullable field.
 
         :param Field field: A marshmallow field.
@@ -288,12 +288,9 @@ class FieldConverterMixin:
         """
         attributes: dict = {}
         if field.allow_none:
-            if self.openapi_version.major < 3:
-                attributes["x-nullable"] = True
-            elif self.openapi_version.minor < 1:
-                attributes["nullable"] = True
-            else:
-                attributes["type"] = [*make_type_list(ret.get("type")), "null"]
+            attributes[
+                "x-nullable" if self.openapi_version.major < 3 else "nullable"
+            ] = True
         return attributes
 
     def field2range(self, field: marshmallow.fields.Field, ret) -> dict:
@@ -315,7 +312,7 @@ class FieldConverterMixin:
 
         min_attr, max_attr = (
             ("minimum", "maximum")
-            if set(make_type_list(ret.get("type"))) & {"number", "integer"}
+            if ret.get("type") in {"number", "integer"}
             else ("x-minimum", "x-maximum")
         )
 
