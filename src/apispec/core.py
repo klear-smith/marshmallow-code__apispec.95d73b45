@@ -162,7 +162,7 @@ class Components:
         """
         if component_id in self.schemas:
             raise DuplicateComponentNameError(
-                f'Another schema with name "{component_id}" is already registered.'
+                'Another schema with name "{}" is already registered.'.format(component_id)
             )
         ret = deepcopy(component) or {}
         # Execute all helpers from plugins
@@ -289,7 +289,7 @@ class Components:
         """
         if component_id in self.examples:
             raise DuplicateComponentNameError(
-                f'Another example with name "{component_id}" is already registered.'
+                'Another example with name "{}" is already registered.'.format(component_id)
             )
         self._register_component("example", component_id, component, lazy=lazy)
         return self
@@ -497,7 +497,7 @@ class APISpec:
         summary: str | None = None,
         description: str | None = None,
         parameters: list[dict] | None = None,
-        **kwargs: typing.Any,
+        **kwargs: typing.Any
     ) -> APISpec:
         """Add a new path object to the spec.
 
@@ -568,7 +568,7 @@ class APISpec:
             missing_attrs = [attr for attr in ("name", "in") if attr not in parameter]
             if missing_attrs:
                 raise InvalidParameterError(
-                    f"Missing keys {missing_attrs} for parameter"
+                    "Missing keys {} for parameter".format(missing_attrs)
                 )
 
             # OpenAPI Spec 3 and 2 don't allow for duplicated parameters

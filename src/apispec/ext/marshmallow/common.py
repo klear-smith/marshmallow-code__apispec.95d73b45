@@ -53,7 +53,9 @@ def get_fields(schema, *, exclude_dump_only: bool = False):
     elif isinstance(schema, type) and issubclass(schema, marshmallow.Schema):
         fields = copy.deepcopy(schema._declared_fields)
     else:
-        raise ValueError(f"{schema!r} is neither a Schema class nor a Schema instance.")
+        raise ValueError(
+            "{!r} doesn't have either `fields` or `_declared_fields`.".format(schema)
+        )
     Meta = getattr(schema, "Meta", None)
     warn_if_fields_defined_in_meta(fields, Meta)
     return filter_excluded_fields(fields, Meta, exclude_dump_only=exclude_dump_only)

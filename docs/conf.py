@@ -35,7 +35,7 @@ build_date = dt.datetime.utcfromtimestamp(
 source_suffix = ".rst"
 master_doc = "index"
 project = "apispec"
-copyright = f"2014-{build_date:%Y}, Steven Loria and contributors"
+copyright = "Steven Loria {:%Y}".format(dt.datetime.utcnow())
 
 version = release = apispec.__version__
 
